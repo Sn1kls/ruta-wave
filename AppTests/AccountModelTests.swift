@@ -117,10 +117,14 @@ struct AccountModelTests {
     }
 
     @Test func aFailedListClearsChannelsFromAnEarlierLoad() async {
-        var fails = false
-        let model = AccountModel(list: { _ in if fails { throw Failure() } else { listed(personal, brand) } }, fetch: { _, _ in info })
+        var loads = 0
+        let model = AccountModel(list: { _ in
+            loads += 1
+            if loads > 1 { throw Failure() }
+            return listed(personal, brand)
+        }, fetch: { _, _ in info })
         await model.load(cookies: cookies, channel: nil, onChannelLost: keep) { _ in true }
-        fails = true
+        #expect(model.identities == [personal, brand])
         await model.load(cookies: cookies, channel: nil, onChannelLost: keep) { _ in true }
         #expect(model.identities.isEmpty)
     }
